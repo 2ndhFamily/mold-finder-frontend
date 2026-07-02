@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Mold Finder — Pencarian Posisi Mold</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #14171c;
+    --panel: #1b1f26;
+    --panel-2: #20252d;
+    --line: #2c323c;
+    --amber: #ffb000;
+    --amber-dim: #4a3a10;
+    --text: #eef0f2;
+    --text-dim: #9aa3ad;
+    --green: #3ecf8e;
+    --red: #ff5d5d;
+    --blue: #4d9fff;
+    --radius: 10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--bg);
+    background-image:
+      linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+    background-size: 28px 28px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .app{ max-width: 720px; margin: 0 auto; padding: 0 16px 60px; }
+
+  /* HEADER */
+  header{
+    padding: 22px 16px 16px;
+    max-width: 720px; margin: 0 auto;
+    display:flex; align-items:center; gap:12px;
+  }
+  .plate-mark{
+    width:38px; height:38px; border-radius:8px;
+    background: repeating-linear-gradient(45deg, var(--amber) 0 4px, transparent 4px 10px);
+    border:2px solid var(--amber);
+    position:relative; flex-shrink:0;
+  }
+  .plate-mark::after{
+    content:""; position:absolute; inset:9px;
+    border:2px solid var(--bg); border-radius:50%;
+    background: var(--bg);
+  }
+  header h1{
+    font-family:'Oswald', sans-serif; font-weight:600;
+    font-size: 19px; letter-spacing:.04em; text-transform:uppercase;
+    margin:0; color: var(--text);
+  }
+  header p{ margin:1px 0 0; font-size:12px; color:var(--text-dim); letter-spacing:.03em;}
+
+  /* DB Status badge */
+  .db-badge{
+    margin-left:auto; display:flex; align-items:center; gap:6px;
+    font-size:11px; color:var(--text-dim); letter-spacing:.03em;
+    background: var(--panel); border:1px solid var(--line); border-radius:20px;
+    padding:5px 10px; flex-shrink:0;
+  }
+  .db-dot{ width:7px; height:7px; border-radius:50%; background:#555; flex-shrink:0; transition:.3s; }
+  .db-dot.connected{ background:var(--green); box-shadow:0 0 6px var(--green); }
+  .db-dot.error{ background:var(--red); box-shadow:0 0 6px var(--red); }
+
+  /* TABS */
+  nav.tabs{
+    display:flex; gap:6px; max-width:720px; margin:0 auto 18px; padding:0 16px;
+  }
+  .tab-btn{
+    flex:1; padding:11px 8px; border-radius: var(--radius);
+    background: var(--panel); border:1px solid var(--line);
+    color: var(--text-dim); font-family:'Oswald',sans-serif; font-weight:500;
+    font-size:13px; letter-spacing:.05em; text-transform:uppercase;
+    cursor:pointer; transition:.15s;
+  }
+  .tab-btn.active{
+    background: var(--amber-dim); border-color: var(--amber); color: var(--amber);
+  }
+
+  .view{ display:none; }
+  .view.active{ display:block; }
+
+  /* CARD */
+  .card{
+    background: var(--panel); border:1px solid var(--line);
+    border-radius: var(--radius); padding:18px; margin-bottom:16px;
+  }
+  .card h2{
+    font-family:'Oswald',sans-serif; font-size:14px; font-weight:600;
+    text-transform:uppercase; letter-spacing:.06em; color:var(--text-dim);
+    margin:0 0 14px; display:flex; align-items:center; gap:8px;
+  }
+  .card h2::before{
+    content:""; width:3px; height:14px; background:var(--amber); border-radius:2px; display:inline-block;
+  }
+
+  label{ display:block; font-size:12px; color:var(--text-dim); margin-bottom:6px; letter-spacing:.02em;}
+  input[type=text], select{
+    width:100%; padding:13px 14px; border-radius:8px;
+    background: var(--panel-2); border:1px solid var(--line);
+    color: var(--text); font-size:15px; font-family:'JetBrains Mono', monospace;
+    outline:none; transition:.15s;
+  }
+  select{ font-family:'Inter',sans-serif; }
+  input::placeholder{ color: #5b636d; font-family:'Inter',sans-serif; }
+  input:focus, select:focus{ border-color: var(--amber); }
+  .field{ margin-bottom:14px; }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+  button{ font-family:'Oswald',sans-serif; cursor:pointer; border:none; }
+  .btn-primary{
+    width:100%; padding:14px; border-radius:8px;
+    background: var(--amber); color:#1a1300; font-weight:600;
+    font-size:14px; letter-spacing:.06em; text-transform:uppercase;
+    transition:.15s;
+  }
+  .btn-primary:disabled{ opacity:.5; cursor:not-allowed; }
+  .btn-primary:active:not(:disabled){ transform: scale(0.99); }
+  .btn-ghost{
+    padding:10px 14px; border-radius:8px; background:transparent;
+    border:1px solid var(--line); color:var(--text-dim); font-size:12px;
+    letter-spacing:.04em; text-transform:uppercase; font-weight:500;
+  }
+  .btn-small{ padding:8px 10px; font-size:11px; border-radius:6px; }
+  .btn-danger{ color: var(--red); border-color: rgba(255,93,93,.3); }
+  .btn-edit{ color: var(--amber); border-color: rgba(255,176,0,.3); }
+
+  /* LOADING SPINNER */
+  .spinner{
+    display:inline-block; width:14px; height:14px;
+    border:2px solid rgba(255,176,0,.3); border-top-color:var(--amber);
+    border-radius:50%; animation:spin .6s linear infinite; margin-right:6px;
+    vertical-align:middle;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  /* TOAST */
+  #toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(80px);
+    background: var(--panel-2); border:1px solid var(--line); color:var(--text);
+    padding:10px 18px; border-radius:8px; font-size:13px; z-index:999;
+    transition:.25s; pointer-events:none; white-space:nowrap; max-width:90vw;
+  }
+  #toast.show{ transform:translateX(-50%) translateY(0); }
+  #toast.success{ border-color:rgba(62,207,142,.5); color:var(--green); }
+  #toast.error{ border-color:rgba(255,93,93,.5); color:var(--red); }
+
+  /* RESULT */
+  #resultArea{ min-height:4px; }
+  .result-found{
+    background: var(--panel); border:1px solid rgba(62,207,142,.35);
+    border-radius:var(--radius); padding:18px; margin-bottom:16px;
+  }
+  .result-status{
+    display:flex; align-items:center; gap:8px; margin-bottom:16px;
+  }
+  .dot{ width:9px; height:9px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green);}
+  .result-status span{ font-family:'Oswald',sans-serif; font-weight:600; color:var(--green); letter-spacing:.05em; text-transform:uppercase; font-size:13px;}
+
+  .kv-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px; }
+  .kv{ background: var(--panel-2); border-radius:8px; padding:11px 12px; border:1px solid var(--line); }
+  .kv .k{ font-size:10px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.06em; margin-bottom:4px;}
+  .kv .v{ font-family:'JetBrains Mono',monospace; font-size:17px; font-weight:600; color:var(--text);}
+  .kv .v.amber{ color: var(--amber); }
+
+  .plate-label{ font-size:11px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.06em; margin-bottom:10px; display:flex; justify-content:space-between;}
+  .grid24{ display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
+  .cell{
+    aspect-ratio:1; border-radius:6px; background: var(--panel-2);
+    border:1px solid var(--line); display:flex; align-items:center; justify-content:center;
+    font-family:'JetBrains Mono',monospace; font-size:12px; color:#5b636d;
+  }
+  .cell.hit{
+    background: var(--amber); color:#1a1300; border-color:var(--amber);
+    font-weight:700; box-shadow:0 0 0 3px rgba(255,176,0,.25);
+    animation: pop .35s ease;
+  }
+  @keyframes pop{ from{ transform:scale(.7); } to{ transform:scale(1);} }
+
+  .result-empty{
+    background: var(--panel); border:1px solid rgba(255,93,93,.35);
+    border-radius: var(--radius); padding:22px 18px; text-align:center;
+  }
+  .result-empty .x{
+    width:40px;height:40px;border-radius:50%;background:rgba(255,93,93,.12);
+    display:flex;align-items:center;justify-content:center;margin:0 auto 12px;
+    color:var(--red); font-size:20px; font-weight:700; border:1px solid rgba(255,93,93,.3);
+  }
+  .result-empty p{ margin:0; color:var(--text); font-weight:600; font-family:'Oswald',sans-serif; letter-spacing:.03em; text-transform:uppercase; font-size:13px;}
+  .result-empty span{ display:block; margin-top:6px; font-size:12px; color:var(--text-dim);}
+
+  /* TABLE LIST */
+  .list-row{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:10px 0; border-bottom:1px solid var(--line);
+  }
+  .list-row:last-child{ border-bottom:none; }
+  .list-main{ font-family:'JetBrains Mono',monospace; font-size:14px; font-weight:600;}
+  .list-sub{ font-size:11px; color:var(--text-dim); margin-top:2px; font-family:'Inter',sans-serif;}
+  .list-actions{ display:flex; gap:6px; flex-shrink:0; }
+  .empty-note{ color:var(--text-dim); font-size:13px; text-align:center; padding:14px 0;}
+
+  .inline-edit-row{ display:flex; gap:8px; margin-bottom:10px; }
+  .inline-edit-row input{ flex:1; }
+
+  .section-divider{ height:1px; background:var(--line); margin:18px 0; }
+  .hint{ font-size:11px; color:var(--text-dim); margin-top:6px; }
+
+  /* API URL config box */
+  .api-config{
+    background: var(--panel-2); border:1px solid var(--line);
+    border-radius:8px; padding:12px 14px; margin-bottom:16px;
+    font-size:12px;
+  }
+  .api-config label{ font-size:11px; color:var(--text-dim); margin-bottom:6px; }
+  .api-config-row{ display:flex; gap:8px; }
+  .api-config-row input{ flex:1; font-size:13px; padding:9px 12px; }
+  .btn-save-api{ padding:9px 14px; font-size:11px; border-radius:6px; background:var(--amber); color:#1a1300; font-weight:700; letter-spacing:.03em; }
+
+  ::-webkit-scrollbar{ width:0; height:0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="plate-mark"></div>
+  <div>
+    <h1>Mold Finder</h1>
+    <p>Pencarian posisi mold pada plate</p>
+  </div>
+  <div class="db-badge">
+    <div class="db-dot" id="dbDot"></div>
+    <span id="dbStatus">Menghubungkan…</span>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+  <button class="tab-btn" data-tab="master">Master Data</button>
+  <button class="tab-btn" data-tab="settings">Pengaturan</button>
+</nav>
+
+<div class="app">
+
+  <!-- DASHBOARD -->
+  <div class="view active" id="view-dashboard">
+    <div class="card">
+      <h2>Cari Mold</h2>
+      <div class="field">
+        <label for="ddToyType">Toy Type</label>
+        <select id="ddToyType"></select>
+      </div>
+      <div class="field">
+        <label for="inMoldId">Mold ID</label>
+        <input type="text" id="inMoldId" placeholder="contoh: CFF12" autocomplete="off">
+      </div>
+      <button class="btn-primary" id="btnSearch">Search</button>
+    </div>
+    <div id="resultArea"></div>
+  </div>
+
+  <!-- MASTER DATA -->
+  <div class="view" id="view-master">
+
+    <div class="card">
+      <h2>Master Toy Type</h2>
+      <div class="inline-edit-row">
+        <input type="text" id="newToyType" placeholder="Nama Toy Type baru, contoh: A2">
+        <button class="btn-ghost btn-edit" id="btnAddToyType" style="white-space:nowrap;">+ Tambah</button>
+      </div>
+      <div id="toyTypeList"></div>
+    </div>
+
+    <div class="card">
+      <h2>Master Mold</h2>
+      <div class="row2" style="margin-bottom:10px;">
+        <div class="field" style="margin-bottom:0;">
+          <label>Toy Type</label>
+          <select id="mToyType"></select>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>Mold ID</label>
+          <input type="text" id="mMoldId" placeholder="CFF12">
+        </div>
+      </div>
+      <div class="row2" style="margin-bottom:12px;">
+        <div class="field" style="margin-bottom:0;">
+          <label>Plate No</label>
+          <input type="text" id="mPlateNo" placeholder="4">
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>Posisi Mold (1–24)</label>
+          <input type="text" id="mPosisi" placeholder="5">
+        </div>
+      </div>
+      <button class="btn-primary" id="btnSaveMold">Simpan Mold</button>
+      <input type="hidden" id="mEditId">
+      <div class="section-divider"></div>
+      <div class="hint" style="margin-bottom:8px;">Daftar mold tersimpan</div>
+      <div id="moldList"></div>
+    </div>
+
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="view" id="view-settings">
+    <div class="card">
+      <h2>Konfigurasi Server</h2>
+      <div class="api-config">
+        <label>URL Backend API</label>
+        <p style="font-size:11px;color:var(--text-dim);margin:0 0 8px;">
+          Masukkan URL server backend Anda. Contoh: <code style="color:var(--amber)">https://api.moldfinderku.com</code> atau <code style="color:var(--amber)">http://192.168.1.10:3000</code>
+        </p>
+        <div class="api-config-row">
+          <input type="text" id="apiUrlInput" placeholder="http://localhost:3000">
+          <button class="btn-save-api" id="btnSaveApi">Simpan</button>
+        </div>
+      </div>
+      <div style="font-size:12px; color:var(--text-dim); line-height:1.7;">
+        <p style="margin:0 0 6px;font-family:'Oswald',sans-serif;font-size:13px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.04em;">Cara Setup</p>
+        <ol style="margin:0;padding-left:18px;">
+          <li>Jalankan backend: <code style="color:var(--amber)">npm start</code> di folder <code style="color:var(--amber)">backend/</code></li>
+          <li>Pastikan MongoDB aktif atau gunakan <strong>MongoDB Atlas</strong> (gratis)</li>
+          <li>Masukkan URL server di atas dan klik <strong>Simpan</strong></li>
+          <li>Buka halaman ini dari device lain dengan URL yang sama</li>
+        </ol>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Status Koneksi</h2>
+      <div id="healthResult" style="font-size:13px; color:var(--text-dim);">Klik tombol di bawah untuk cek koneksi.</div>
+      <br>
+      <button class="btn-ghost" id="btnCheckHealth" style="width:100%;padding:12px;">🔍 Cek Koneksi Database</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────────────────────
+const API_KEY = 'moldFinder_apiUrl';
+let API_BASE = localStorage.getItem(API_KEY) || 'http://localhost:3000';
+
+// State lokal (cache dari server)
+let db = { toyTypes: [], molds: [] };
+let isLoading = false;
+
+// ── TOAST ───────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, type='success'){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ t.className=''; }, 2800);
+}
+
+// ── HTTP HELPERS ─────────────────────────────────────────────────────────
+async function apiFetch(path, opts={}){
+  const url = API_BASE.replace(/\/$/, '') + path;
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Terjadi kesalahan.');
+  return data;
+}
+
+// ── DB STATUS ────────────────────────────────────────────────────────────
+async function checkHealth(verbose=false){
+  const dot = document.getElementById('dbDot');
+  const lbl = document.getElementById('dbStatus');
+  try {
+    const h = await apiFetch('/api/health');
+    dot.className = 'db-dot ' + (h.db === 'connected' ? 'connected' : 'error');
+    lbl.textContent = h.db === 'connected' ? 'Terhubung' : 'DB Error';
+    if(verbose){
+      document.getElementById('healthResult').innerHTML =
+        `<span style="color:var(--green)">✅ Server OK · MongoDB ${h.db}</span>`;
+    }
+  } catch(e) {
+    dot.className = 'db-dot error';
+    lbl.textContent = 'Offline';
+    if(verbose){
+      document.getElementById('healthResult').innerHTML =
+        `<span style="color:var(--red)">❌ Gagal terhubung: ${e.message}</span>`;
+    }
+  }
+}
+
+// ── LOAD ALL DATA ────────────────────────────────────────────────────────
+async function loadAll(){
+  try {
+    const [toyTypes, molds] = await Promise.all([
+      apiFetch('/api/toytypes'),
+      apiFetch('/api/molds'),
+    ]);
+    db.toyTypes = toyTypes;
+    db.molds = molds;
+    refreshAll();
+    checkHealth();
+  } catch(e){
+    checkHealth();
+    showToast('Gagal memuat data: ' + e.message, 'error');
+    refreshAll();
+  }
+}
+
+// ── TABS ─────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ── UTILS ─────────────────────────────────────────────────────────────────
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function setLoading(btn, yes){
+  if(yes){ btn.disabled=true; btn._orig=btn.textContent; btn.innerHTML='<span class="spinner"></span>Proses…'; }
+  else   { btn.disabled=false; btn.textContent=btn._orig||btn.textContent; }
+}
+
+// ── DROPDOWN ──────────────────────────────────────────────────────────────
+function refreshToyTypeDropdowns(){
+  const opts = db.toyTypes.map(t=>`<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+  document.getElementById('ddToyType').innerHTML = opts || '<option value="">(belum ada toy type)</option>';
+  document.getElementById('mToyType').innerHTML  = opts || '<option value="">(belum ada toy type)</option>';
+}
+
+// ── SEARCH ────────────────────────────────────────────────────────────────
+document.getElementById('btnSearch').addEventListener('click', doSearch);
+document.getElementById('inMoldId').addEventListener('keydown', e=>{ if(e.key==='Enter') doSearch(); });
+
+async function doSearch(){
+  const btn = document.getElementById('btnSearch');
+  const toyType = document.getElementById('ddToyType').value.trim();
+  const moldId  = document.getElementById('inMoldId').value.trim();
+  if(!toyType || !moldId){ showToast('Isi Toy Type dan Mold ID.', 'error'); return; }
+  setLoading(btn, true);
+  try {
+    const m = await apiFetch(`/api/molds/search?toyType=${encodeURIComponent(toyType)}&moldId=${encodeURIComponent(moldId)}`);
+    renderResult(m);
+  } catch(e){
+    renderResult(null, toyType, moldId);
+  } finally { setLoading(btn, false); }
+}
+
+function renderResult(m, toyType, moldId){
+  const area = document.getElementById('resultArea');
+  if(!m){
+    area.innerHTML=`
+      <div class="result-empty">
+        <div class="x">!</div>
+        <p>Mold tidak ditemukan</p>
+        <span>Periksa kembali Toy Type dan Mold ID yang dimasukkan.</span>
+      </div>`;
+    return;
+  }
+  const posisi = Number(m.posisi);
+  let cells='';
+  for(let i=1;i<=24;i++) cells+=`<div class="cell ${i===posisi?'hit':''}">${i}</div>`;
+  area.innerHTML=`
+    <div class="result-found">
+      <div class="result-status"><span class="dot"></span><span>Mold ditemukan</span></div>
+      <div class="kv-grid">
+        <div class="kv"><div class="k">Toy Type</div><div class="v">${escapeHtml(m.toyType)}</div></div>
+        <div class="kv"><div class="k">Mold ID</div><div class="v">${escapeHtml(m.moldId)}</div></div>
+        <div class="kv"><div class="k">Plate No</div><div class="v">${escapeHtml(m.plateNo)}</div></div>
+        <div class="kv"><div class="k">Posisi Mold</div><div class="v amber">${escapeHtml(m.posisi)}</div></div>
+      </div>
+      <div class="plate-label"><span>Plate ${escapeHtml(m.plateNo)} — 24 posisi</span><span>Posisi ${escapeHtml(m.posisi)} ditandai</span></div>
+      <div class="grid24">${cells}</div>
+    </div>`;
+}
+
+// ── MASTER: TOY TYPE ──────────────────────────────────────────────────────
+document.getElementById('btnAddToyType').addEventListener('click', async ()=>{
+  const btn = document.getElementById('btnAddToyType');
+  const input = document.getElementById('newToyType');
+  const val = input.value.trim();
+  if(!val) return;
+  setLoading(btn, true);
+  try {
+    await apiFetch('/api/toytypes', { method:'POST', body:{ name: val } });
+    db.toyTypes.push(val);
+    db.toyTypes.sort();
+    input.value='';
+    refreshAll();
+    showToast(`Toy Type "${val}" ditambahkan.`);
+  } catch(e){ showToast(e.message, 'error'); }
+  finally { setLoading(btn, false); }
+});
+
+function renderToyTypeList(){
+  const wrap = document.getElementById('toyTypeList');
+  if(db.toyTypes.length===0){ wrap.innerHTML='<div class="empty-note">Belum ada Toy Type.</div>'; return; }
+  wrap.innerHTML = db.toyTypes.map(t=>{
+    const count = db.molds.filter(m=>m.toyType===t).length;
+    return `
+    <div class="list-row" data-toytype="${escapeHtml(t)}">
+      <div>
+        <div class="list-main">${escapeHtml(t)}</div>
+        <div class="list-sub">${count} mold terdaftar</div>
+      </div>
+      <div class="list-actions">
+        <button class="btn-ghost btn-edit btn-small" data-action="edit-toytype" data-val="${escapeHtml(t)}">Edit</button>
+        <button class="btn-ghost btn-danger btn-small" data-action="del-toytype" data-val="${escapeHtml(t)}">Hapus</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+document.getElementById('toyTypeList').addEventListener('click', async (e)=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  const val = btn.dataset.val;
+
+  if(btn.dataset.action === 'del-toytype'){
+    const count = db.molds.filter(m=>m.toyType===val).length;
+    const msg = count>0
+      ? `Hapus Toy Type "${val}"? ${count} mold yang terkait juga akan terhapus.`
+      : `Hapus Toy Type "${val}"?`;
+    if(!confirm(msg)) return;
+    setLoading(btn, true);
+    try {
+      await apiFetch(`/api/toytypes/${encodeURIComponent(val)}`, { method:'DELETE' });
+      db.toyTypes = db.toyTypes.filter(t=>t!==val);
+      db.molds    = db.molds.filter(m=>m.toyType!==val);
+      refreshAll();
+      showToast(`Toy Type "${val}" dihapus.`);
+    } catch(e){ showToast(e.message,'error'); setLoading(btn,false); }
+  }
+
+  if(btn.dataset.action === 'edit-toytype'){
+    const baru = prompt('Ubah nama Toy Type:', val);
+    if(baru===null) return;
+    const trimmed = baru.trim();
+    if(!trimmed) return;
+    setLoading(btn, true);
+    try {
+      await apiFetch(`/api/toytypes/${encodeURIComponent(val)}`, { method:'PUT', body:{ name: trimmed } });
+      db.toyTypes = db.toyTypes.map(t=> t===val ? trimmed : t).sort();
+      db.molds    = db.molds.map(m=> m.toyType===val ? {...m, toyType: trimmed} : m);
+      refreshAll();
+      showToast(`Toy Type diubah ke "${trimmed}".`);
+    } catch(e){ showToast(e.message,'error'); setLoading(btn,false); }
+  }
+});
+
+// ── MASTER: MOLD ──────────────────────────────────────────────────────────
+document.getElementById('btnSaveMold').addEventListener('click', async ()=>{
+  const btn    = document.getElementById('btnSaveMold');
+  const toyType   = document.getElementById('mToyType').value.trim();
+  const moldId    = document.getElementById('mMoldId').value.trim();
+  const plateNo   = document.getElementById('mPlateNo').value.trim();
+  const posisiRaw = document.getElementById('mPosisi').value.trim();
+  const editId    = document.getElementById('mEditId').value;
+
+  if(!toyType){ showToast('Pilih Toy Type terlebih dahulu.','error'); return; }
+  if(!moldId) { showToast('Mold ID wajib diisi.','error'); return; }
+  if(!plateNo){ showToast('Plate No wajib diisi.','error'); return; }
+  const posisi = Number(posisiRaw);
+  if(!posisiRaw || isNaN(posisi) || posisi<1 || posisi>24){ showToast('Posisi Mold harus angka 1–24.','error'); return; }
+
+  setLoading(btn, true);
+  try {
+    if(editId){
+      const updated = await apiFetch(`/api/molds/${editId}`, { method:'PUT', body:{ toyType, moldId, plateNo, posisi } });
+      db.molds = db.molds.map(m => m.id===editId ? { ...updated, id: updated.id||updated._id } : m);
+      showToast('Mold berhasil diupdate.');
+    } else {
+      const created = await apiFetch('/api/molds', { method:'POST', body:{ toyType, moldId, plateNo, posisi } });
+      db.molds.push({ ...created, id: created.id||created._id });
+      showToast('Mold berhasil ditambahkan.');
+    }
+    clearMoldForm();
+    refreshAll();
+  } catch(e){ showToast(e.message,'error'); }
+  finally { setLoading(btn, false); }
+});
+
+function clearMoldForm(){
+  document.getElementById('mMoldId').value='';
+  document.getElementById('mPlateNo').value='';
+  document.getElementById('mPosisi').value='';
+  document.getElementById('mEditId').value='';
+  document.getElementById('btnSaveMold').textContent='Simpan Mold';
+}
+
+function renderMoldList(){
+  const wrap = document.getElementById('moldList');
+  if(db.molds.length===0){ wrap.innerHTML='<div class="empty-note">Belum ada data mold.</div>'; return; }
+  wrap.innerHTML = db.molds.map(m=>`
+    <div class="list-row">
+      <div>
+        <div class="list-main">${escapeHtml(m.moldId)}</div>
+        <div class="list-sub">${escapeHtml(m.toyType)} · Plate ${escapeHtml(m.plateNo)} · Posisi ${escapeHtml(m.posisi)}</div>
+      </div>
+      <div class="list-actions">
+        <button class="btn-ghost btn-edit btn-small" data-action="edit-mold" data-id="${escapeHtml(m.id)}">Edit</button>
+        <button class="btn-ghost btn-danger btn-small" data-action="del-mold" data-id="${escapeHtml(m.id)}">Hapus</button>
+      </div>
+    </div>`).join('');
+}
+
+document.getElementById('moldList').addEventListener('click', async (e)=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  const id = btn.dataset.id;
+
+  if(btn.dataset.action === 'del-mold'){
+    const m = db.molds.find(x=>x.id===id);
+    if(!confirm(`Hapus mold "${m.moldId}"?`)) return;
+    setLoading(btn, true);
+    try {
+      await apiFetch(`/api/molds/${id}`, { method:'DELETE' });
+      db.molds = db.molds.filter(x=>x.id!==id);
+      refreshAll();
+      showToast(`Mold "${m.moldId}" dihapus.`);
+    } catch(e){ showToast(e.message,'error'); setLoading(btn,false); }
+  }
+
+  if(btn.dataset.action === 'edit-mold'){
+    const m = db.molds.find(x=>x.id===id);
+    document.getElementById('mToyType').value = m.toyType;
+    document.getElementById('mMoldId').value  = m.moldId;
+    document.getElementById('mPlateNo').value = m.plateNo;
+    document.getElementById('mPosisi').value  = m.posisi;
+    document.getElementById('mEditId').value  = m.id;
+    document.getElementById('btnSaveMold').textContent = 'Update Mold';
+    document.getElementById('view-master').scrollIntoView({behavior:'smooth'});
+  }
+});
+
+// ── SETTINGS ──────────────────────────────────────────────────────────────
+document.getElementById('apiUrlInput').value = API_BASE;
+document.getElementById('btnSaveApi').addEventListener('click', ()=>{
+  const val = document.getElementById('apiUrlInput').value.trim().replace(/\/$/, '');
+  if(!val){ showToast('URL tidak boleh kosong.','error'); return; }
+  API_BASE = val;
+  localStorage.setItem(API_KEY, val);
+  showToast('URL API disimpan. Memuat ulang data…');
+  loadAll();
+});
+document.getElementById('btnCheckHealth').addEventListener('click', ()=> checkHealth(true));
+
+// ── REFRESH ALL ───────────────────────────────────────────────────────────
+function refreshAll(){
+  refreshToyTypeDropdowns();
+  renderToyTypeList();
+  renderMoldList();
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+loadAll();
+</script>
+</body>
+</html>
